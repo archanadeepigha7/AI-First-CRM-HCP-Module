@@ -1,0 +1,26 @@
+# System files
+.DS_Store
+Thumbs.db
+
+# IDEs and editors
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# Local env files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Dependency folders
+node_modules/
+backend/venv/
+backend/.venv/
+
+# Build outputs
+frontend/dist/
+backend/build/
+backend/dist/
