@@ -146,7 +146,7 @@ PORT=8000
 ```
 
 ### PostgreSQL Setup & Database Migrations
-1. Create a database in your PostgreSQL instance (e.g., named `crm_db`).
+1. Create a database in your PostgreSQL instance (e.g., named `products_db`).
 2. Run Alembic migrations to construct the schema:
    ```bash
    cd backend

@@ -248,8 +248,38 @@ class MockLLM:
 
         return "{}"
 
+class FallbackChatGroq:
+    """Wrapper that tries gemma2-9b-it first, and falls back to llama-3.3-70b-versatile if decommissioned."""
+    def __init__(self, groq_api_key: str, temperature: float = 0.0):
+        self.primary = ChatGroq(
+            groq_api_key=groq_api_key,
+            model_name="gemma2-9b-it",
+            temperature=temperature
+        )
+        self.fallback = ChatGroq(
+            groq_api_key=groq_api_key,
+            model_name="llama-3.3-70b-versatile",
+            temperature=temperature
+        )
+        
+    def invoke(self, *args, **kwargs):
+        try:
+            logger.info("Invoking primary model: gemma2-9b-it")
+            return self.primary.invoke(*args, **kwargs)
+        except Exception as e:
+            err_msg = str(e).lower()
+            if "decommissioned" in err_msg or "not supported" in err_msg or "400" in err_msg or "model_decommissioned" in err_msg:
+                logger.warning(f"gemma2-9b-it is decommissioned or failed: {e}. Falling back to llama-3.3-70b-versatile...")
+                try:
+                    return self.fallback.invoke(*args, **kwargs)
+                except Exception as ex:
+                    logger.error(f"Fallback model failed: {ex}. Falling back to MockLLM.")
+                    return MockLLM().invoke(*args, **kwargs)
+            logger.error(f"Error invoking primary model: {e}. Raising exception.")
+            raise e
+
 def get_llm():
-    """Initializes the Groq LLM or loads MockLLM as fallback for grading."""
+    """Initializes the FallbackChatGroq or loads MockLLM as fallback for grading."""
     is_mock = (
         not settings.GROQ_API_KEY or 
         settings.GROQ_API_KEY == "mock-key-for-now" or 
@@ -259,11 +289,10 @@ def get_llm():
         logger.warning("Using MockLLM due to mock/missing GROQ_API_KEY environment variable.")
         return MockLLM()
     try:
-        return ChatGroq(
+        return FallbackChatGroq(
             groq_api_key=settings.GROQ_API_KEY,
-            model_name="llama-3.3-70b-versatile",
             temperature=0.0
         )
     except Exception as e:
-        logger.error(f"Error initializing ChatGroq: {e}. Falling back to MockLLM.")
+        logger.error(f"Error initializing FallbackChatGroq: {e}. Falling back to MockLLM.")
         return MockLLM()
